@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Couch Potato — das Spiel</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --card: #161922;
+      --border: #252836;
+      --accent: #7c6aff;
+      --gold: #f5c542;
+      --green: #3ecf6e;
+      --text: #e4e6f0;
+      --muted: #6b7280;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; }
+    header span { font-size: 0.85rem; color: var(--muted); }
+
+    .potato-icon { font-size: 1.8rem; animation: wobble 4s ease-in-out infinite; }
+    @keyframes wobble {
+      0%,100% { transform: rotate(-5deg); }
+      50%      { transform: rotate(5deg); }
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 0;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      gap: 20px;
+    }
+
+    /* ---- VIDEO SECTION ---- */
+    .video-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .video-wrapper {
+      position: relative;
+      padding-top: 56.25%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+    .video-wrapper iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .playlist {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+    }
+    .pl-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+    .pl-item:hover { border-color: var(--accent); background: #1e2030; }
+    .pl-item.active { border-color: var(--accent); background: #1a1730; }
+    .pl-item .tag {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.68rem;
+      margin-bottom: 5px;
+    }
+    .pl-item .tag.g { background: var(--green); color: #000; }
+    .pl-item .tag.y { background: var(--gold); color: #000; }
+
+    /* ---- GAME PANEL ---- */
+    .game-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-size: 0.9rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 12px;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-box .val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .stat-box .lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    /* Character */
+    .character-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .char-sprite {
+      font-size: 4rem;
+      animation: breathe 3s ease-in-out infinite;
+      position: relative;
+    }
+    @keyframes breathe {
+      0%,100% { transform: scaleY(1); }
+      50%      { transform: scaleY(1.06); }
+    }
+    .char-name { font-weight: 600; font-size: 0.95rem; }
+    .char-level {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* XP Bar */
+    .xp-bar-wrap { width: 100%; }
+    .xp-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .xp-bar {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      border-radius: 99px;
+      transition: width .5s ease;
+      width: 0%;
+    }
+
+    /* Activity log */
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 160px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    .log-entry {
+      font-size: 0.78rem;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      opacity: 1;
+      animation: fadeIn .3s ease;
+    }
+    .log-entry.loot  { border-left: 2px solid var(--gold); }
+    .log-entry.level { border-left: 2px solid var(--accent); color: #c4b5fd; }
+    .log-entry.boss  { border-left: 2px solid #ef4444; color: #fca5a5; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; } }
+
+    /* Minions */
+    .minions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .minion-box {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      position: relative;
+      overflow: hidden;
+    }
+    .minion-box .emoji { font-size: 1.5rem; display: block; margin-bottom: 2px; }
+    .minion-box .progress-bar {
+      position: absolute;
+      bottom: 0; left: 0;
+      height: 3px;
+      background: var(--green);
+      border-radius: 0 0 8px 8px;
+      transition: width .4s linear;
+    }
+
+    /* floating +xp popups */
+    #float-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .float-pop {
+      position: absolute;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 0 6px rgba(0,0,0,.8);
+      animation: floatUp 1.4s ease forwards;
+      pointer-events: none;
+    }
+    @keyframes floatUp {
+      0%   { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-50px); }
+    }
+
+    footer {
+      text-align: center;
+      padding: 12px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="potato-icon">🛋️</div>
+  <div>
+    <h1>Couch Potato</h1>
+    <span>Ein Spiel, das sich selbst spielt — lehn dich zurück und guck Videos</span>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: Video -->
+  <div class="video-section">
+    <div class="video-wrapper">
+      <iframe id="yt-player"
+        src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=0&loop=1&playlist=jfKfPfyJRdk"
+        allow="autoplay; encrypted-media"
+        allowfullscreen>
+      </iframe>
+    </div>
+
+    <div class="playlist" id="playlist">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- RIGHT: Game -->
+  <div class="game-panel">
+
+    <!-- Character -->
+    <div class="card">
+      <h2>Dein Held</h2>
+      <div class="character-area">
+        <div class="char-sprite" id="char-sprite">🧙</div>
+        <div class="char-name" id="char-name">Rudi der Ruhige</div>
+        <div class="char-level" id="char-level">Level 1</div>
+        <div class="xp-bar-wrap">
+          <div class="xp-label">
+            <span>XP</span>
+            <span id="xp-text">0 / 100</span>
+          </div>
+          <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card">
+      <h2>Statistiken</h2>
+      <div class="stats-grid">
+        <div class="stat-box"><div class="val" id="stat-gold">0</div><div class="lbl">Gold</div></div>
+        <div class="stat-box"><div class="val" id="stat-kills">0</div><div class="lbl">Besiegt</div></div>
+        <div class="stat-box"><div class="val" id="stat-items">0</div><div class="lbl">Items</div></div>
+        <div class="stat-box"><div class="val" id="stat-bosses">0</div><div class="lbl">Bosse</div></div>
+      </div>
+    </div>
+
+    <!-- Minions -->
+    <div class="card">
+      <h2>Begleiter</h2>
+      <div class="minions-grid" id="minions-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card">
+      <h2>Aktivitätslog</h2>
+      <div class="log-list" id="log-list"></div>
+    </div>
+
+  </div>
+</main>
+
+<div id="float-layer"></div>
+
+<footer>Mach nichts — genieß einfach. Das Spiel läuft von allein. 🎮</footer>
+
+<script>
+// ===== PLAYLIST DATA =====
+const VIDEOS = [
+  { id: 'jfKfPfyJRdk', label: 'Lofi Hip Hop',        tag: 'chill', tagClass: '' },
+  { id: '5qap5aO4i9A', label: 'Lofi Girl — Study',   tag: 'study', tagClass: 'g' },
+  { id: 'DWcJFNfaw9c', label: 'Jazz & Bossa Nova',   tag: 'jazz',  tagClass: 'y' },
+  { id: 'lTRiuFIWV54', label: 'Cozy Fireplace',      tag: 'cozy',  tagClass: 'g' },
+  { id: 'HuFYqnbVbzY', label: '8-Bit Chiptune Mix',  tag: 'retro', tagClass: 'y' },
+  { id: 'BHACKCNDMW8', label: 'Night City Vibes',     tag: 'dark',  tagClass: '' },
+];
+
+let currentVideo = 0;
+
+const ytPlayer = document.getElementById('yt-player');
+const playlistEl = document.getElementById('playlist');
+
+VIDEOS.forEach((v, i) => {
+  const el = document.createElement('div');
+  el.className = 'pl-item' + (i === 0 ? ' active' : '');
+  el.innerHTML = `<span class="tag ${v.tagClass}">${v.tag}</span><br>${v.label}`;
+  el.addEventListener('click', () => switchVideo(i));
+  playlistEl.appendChild(el);
+});
+
+function switchVideo(i) {
+  currentVideo = i;
+  document.querySelectorAll('.pl-item').forEach((el, idx) =>
+    el.classList.toggle('active', idx === i)
+  );
+  ytPlayer.src = `https://www.youtube.com/embed/${VIDEOS[i].id}?autoplay=1&mute=0`;
+}
+
+// ===== GAME STATE =====
+const state = {
+  level: 1,
+  xp: 0,
+  xpToNext: 100,
+  gold: 0,
+  kills: 0,
+  items: 0,
+  bosses: 0,
+};
+
+const SPRITES = ['🧙','🧝','🧟','🧛','🤖','🦸','🧚','🥷'];
+const NAMES   = ['Rudi der Ruhige','Lena die Lässige','Max der Müde','Gabi die Gemütliche',
+                 'Bob der Bequeme','Tina die Träge','Klaus der Kuschelige','Sina die Schiefe'];
+
+let charSprite = SPRITES[0];
+let charName   = NAMES[0];
+
+const MINION_DATA = [
+  { emoji: '🐉', name: 'Drache',    speed: 2.5, xpPerCycle: 8,  goldPerCycle: 4  },
+  { emoji: '🦉', name: 'Eule',      speed: 1.8, xpPerCycle: 5,  goldPerCycle: 2  },
+  { emoji: '🐺', name: 'Wolf',      speed: 3.0, xpPerCycle: 10, goldPerCycle: 6  },
+  { emoji: '🤖', name: 'Roboter',   speed: 1.2, xpPerCycle: 3,  goldPerCycle: 8  },
+  { emoji: '🦊', name: 'Fuchs',     speed: 2.0, xpPerCycle: 6,  goldPerCycle: 3  },
+  { emoji: '🐉', name: 'Baby-Drach',speed: 4.0, xpPerCycle: 14, goldPerCycle: 10 },
+];
+
+const minionProgress = MINION_DATA.map(() => 0);
+
+// ===== BUILD MINION UI =====
+const minionsGrid = document.getElementById('minions-grid');
+MINION_DATA.forEach((m, i) => {
+  const el = document.createElement('div');
+  el.className = 'minion-box';
+  el.id = `minion-${i}`;
+  el.innerHTML = `<span class="emoji">${m.emoji}</span>${m.name}<div class="progress-bar" id="mp-${i}" style="width:0%"></div>`;
+  minionsGrid.appendChild(el);
+});
+
+// ===== LOG =====
+const logList = document.getElementById('log-list');
+function addLog(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'log-entry ' + type;
+  el.textContent = msg;
+  logList.prepend(el);
+  while (logList.children.length > 30) logList.lastChild.remove();
+}
+
+const ENEMIES = ['🐀 Ratte','🦇 Fledermaus','🕷️ Spinne','🐍 Schlange','🧟 Zombie',
+                 '💀 Skelett','🧌 Troll','🐲 Wyvern'];
+const BOSSES  = ['👹 Dämonenlord','🦕 Riesenechse','🧙‍♂️ Dunkler Magier','🐙 Kraken','👾 Void-König'];
+const LOOT    = ['Schwert +2','Zauberstab','Lederstiefel','Goldring','Tränke x5','Magischen Schild'];
+
+function randomFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ===== FLOAT POPUP =====
+const floatLayer = document.getElementById('float-layer');
+function spawnFloat(text, x, y) {
+  const el = document.createElement('div');
+  el.className = 'float-pop';
+  el.textContent = text;
+  el.style.left = (x + Math.random()*40 - 20) + 'px';
+  el.style.top  = (y + Math.random()*40 - 20) + 'px';
+  floatLayer.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+// ===== XP / LEVEL UP =====
+function gainXP(amount) {
+  state.xp += amount;
+  while (state.xp >= state.xpToNext) {
+    state.xp -= state.xpToNext;
+    state.level++;
+    state.xpToNext = Math.floor(100 * Math.pow(1.35, state.level - 1));
+    const si = Math.min(state.level - 1, SPRITES.length - 1);
+    charSprite = SPRITES[si];
+    charName   = NAMES[si];
+    document.getElementById('char-sprite').textContent = charSprite;
+    document.getElementById('char-name').textContent   = charName;
+    document.getElementById('char-level').textContent  = `Level ${state.level}`;
+    addLog(`⬆️  Level ${state.level} erreicht! Du bist jetzt ${charName}!`, 'level');
+    spawnFloat(`LEVEL UP!`, window.innerWidth/2 - 40, window.innerHeight/2);
+  }
+  document.getElementById('xp-fill').style.width = (state.xp / state.xpToNext * 100) + '%';
+  document.getElementById('xp-text').textContent = `${state.xp} / ${state.xpToNext}`;
+}
+
+function fmt(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1) + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n;
+}
+
+function updateStats() {
+  document.getElementById('stat-gold').textContent  = fmt(state.gold);
+  document.getElementById('stat-kills').textContent = fmt(state.kills);
+  document.getElementById('stat-items').textContent = fmt(state.items);
+  document.getElementById('stat-bosses').textContent = fmt(state.bosses);
+}
+
+// ===== MAIN GAME LOOP =====
+let lastTime = performance.now();
+let bossTimer = 0;
+const BOSS_INTERVAL = 30; // seconds
+
+function gameLoop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.2);
+  lastTime = now;
+
+  // Update minions
+  MINION_DATA.forEach((m, i) => {
+    minionProgress[i] += dt / m.speed;
+    if (minionProgress[i] >= 1) {
+      minionProgress[i] = 0;
+      const xp   = m.xpPerCycle + Math.floor(state.level * 0.5);
+      const gold = m.goldPerCycle + Math.floor(state.level * 0.3);
+      gainXP(xp);
+      state.gold += gold;
+      state.kills++;
+      updateStats();
+
+      const enemy = randomFrom(ENEMIES);
+      const box = document.getElementById(`minion-${i}`);
+      if (box && Math.random() < 0.3) {
+        const rect = box.getBoundingClientRect();
+        spawnFloat(`+${xp}xp`, rect.left + rect.width/2, rect.top);
+      }
+
+      if (Math.random() < 0.12) {
+        const item = randomFrom(LOOT);
+        state.items++;
+        addLog(`🎁 ${m.name} fand: ${item}`, 'loot');
+        updateStats();
+      } else {
+        addLog(`⚔️  ${m.name} besiegte ${enemy} (+${xp} XP, +${gold} Gold)`);
+      }
+    }
+    const bar = document.getElementById(`mp-${i}`);
+    if (bar) bar.style.width = (minionProgress[i] * 100) + '%';
+  });
+
+  // Boss spawns
+  bossTimer += dt;
+  if (bossTimer >= BOSS_INTERVAL) {
+    bossTimer = 0;
+    const boss    = randomFrom(BOSSES);
+    const bossXP  = 50 + state.level * 10;
+    const bossGold= 30 + state.level * 8;
+    gainXP(bossXP);
+    state.gold   += bossGold;
+    state.bosses++;
+    updateStats();
+    addLog(`💥 Boss besiegt: ${boss}! (+${bossXP} XP, +${bossGold} Gold)`, 'boss');
+    spawnFloat(`BOSS!`, window.innerWidth/2 - 20, window.innerHeight/3);
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+// Initial log entries
+addLog('🛋️  Spiel gestartet — lehn dich zurück!');
+addLog('📺 Wähl ein Video aus der Playlist unten links.');
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>
