@@ -76,6 +76,21 @@
       height: 100%;
       border: none;
     }
+    #unmute-btn {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(0,0,0,.7);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      z-index: 10;
+      backdrop-filter: blur(4px);
+    }
+    #unmute-btn:hover { background: rgba(255,255,255,.15); }
 
     .playlist {
       display: grid;
@@ -293,10 +308,11 @@
   <div class="video-section">
     <div class="video-wrapper">
       <iframe id="yt-player"
-        src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=0&loop=1&playlist=jfKfPfyJRdk"
+        src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1"
         allow="autoplay; encrypted-media"
         allowfullscreen>
       </iframe>
+      <button id="unmute-btn" onclick="toggleMute(this)" title="Ton ein/aus">🔇 Ton an</button>
     </div>
 
     <div class="playlist" id="playlist">
@@ -380,12 +396,21 @@ VIDEOS.forEach((v, i) => {
   playlistEl.appendChild(el);
 });
 
+let muted = true;
+
+function toggleMute(btn) {
+  muted = !muted;
+  btn.textContent = muted ? '🔇 Ton an' : '🔊 Ton aus';
+  const id = VIDEOS[currentVideo].id;
+  ytPlayer.src = `https://www.youtube.com/embed/${id}?autoplay=1&mute=${muted ? 1 : 0}`;
+}
+
 function switchVideo(i) {
   currentVideo = i;
   document.querySelectorAll('.pl-item').forEach((el, idx) =>
     el.classList.toggle('active', idx === i)
   );
-  ytPlayer.src = `https://www.youtube.com/embed/${VIDEOS[i].id}?autoplay=1&mute=0`;
+  ytPlayer.src = `https://www.youtube.com/embed/${VIDEOS[i].id}?autoplay=1&mute=${muted ? 1 : 0}`;
 }
 
 // ===== GAME STATE =====
